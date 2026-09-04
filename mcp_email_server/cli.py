@@ -9,6 +9,7 @@ from typing import Annotated, Any, Never
 
 import click
 import typer
+import uvicorn
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import SecretStr
 
@@ -29,6 +30,7 @@ from mcp_email_server.application.management import (
 from mcp_email_server.application.mutation_policy import parse_mutations
 from mcp_email_server.imap_keywords import ImapKeywordTag
 from mcp_email_server.runtime import get_application_runtime
+from mcp_email_server.server_utils import create_starlette
 from mcp_email_server.stdio import run_bounded_stdio
 
 app = typer.Typer()
@@ -1351,7 +1353,10 @@ def sse(
     """Run the compatibility SSE transport with explicit HTTP trust boundaries."""
     _validate_managed_runtime()
     _configure_http_transport(host, port)
-    mcp.run(transport="sse")
+    mcp.settings.sse_path = "/"
+
+    starlette_app = create_starlette(mcp, "/sse", mcp.sse_app())
+    uvicorn.run(starlette_app, host=host, port=port)
 
 
 @app.command()
@@ -1368,7 +1373,10 @@ def streamable_http(
     """Run the compatibility Streamable HTTP transport with explicit trust boundaries."""
     _validate_managed_runtime()
     _configure_http_transport(host, port)
-    mcp.run(transport="streamable-http")
+    mcp.settings.streamable_http_path = "/"
+
+    starlette_app = create_starlette(mcp, "/mcp", mcp.streamable_http_app())
+    uvicorn.run(starlette_app, host=host, port=port)
 
 
 @app.command()
