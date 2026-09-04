@@ -144,3 +144,6 @@ local/
 config.toml
 .worktrees/
 local-reference/
+
+# Vercel
+.vercel/

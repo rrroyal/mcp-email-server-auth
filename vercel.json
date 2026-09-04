@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "devCommand": "uvicorn api.vercel:app --host 0.0.0.0 --port 3000",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/vercel.py"
+    }
+  ]
+}
