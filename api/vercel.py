@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from starlette.responses import Response
+
 state_dir = Path("/tmp/mcp-email-server")  # noqa: S108
 state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
 
@@ -33,4 +35,26 @@ mcp.settings.transport_security = TransportSecuritySettings(
     allowed_origins=allowed_origins,
 )
 
-app = create_starlette(mcp, "/mcp", mcp.streamable_http_app())
+mcp_app = create_starlette(mcp, "/mcp", mcp.streamable_http_app())
+
+
+class RejectStandaloneMcpGet:
+    """Reject optional standalone SSE GETs to avoid idle serverless invocations."""
+
+    def __init__(self, downstream):
+        self.downstream = downstream
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] == "http"
+            and scope["method"] == "GET"
+            and scope["path"].rstrip("/") == "/mcp"
+        ):
+            response = Response(status_code=405, headers={"Allow": "POST"})
+            await response(scope, receive, send)
+            return
+
+        await self.downstream(scope, receive, send)
+
+
+app = RejectStandaloneMcpGet(mcp_app)
